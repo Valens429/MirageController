@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/cover.png" alt="Mirage Controller: let your Twitch chat control your PC" width="100%">
+</p>
+
 # Mirage Controller
 
 **Let your Twitch chat control your PC.** Viewers type commands like `%paint` or `%hype`, and Mirage runs them on the streamer's machine: on-screen overlays, key presses, sounds, programs and more. Channel point redemptions can trigger commands too.
@@ -5,7 +9,7 @@
 > Windows only. Chat commands start with `%`.
 
 <p align="center">
-  <img src="docs/screenshots/home.png" alt="Mirage Controller home screen" width="780">
+  <a href="../../releases/latest"><b>⬇ Download for Windows</b></a>
 </p>
 
 ## Features
