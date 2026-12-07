@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mirage Controller · Tu chat de Twitch controla tu PC</title>
+<meta name="description" content="Mirage Controller deja que el chat de Twitch abra programas, active overlays y use atajos en tu PC. Con permisos, cooldowns y filtros para que vos decidas qué puede hacer cada uno.">
+<link rel="canonical" href="https://mc.valens429.site/">
+<link rel="icon" type="image/png" href="favicon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Mirage Controller">
+<meta property="og:description" content="Tu chat manda. Tu PC obedece. Comandos, overlays y canjes de puntos para streamers de Twitch.">
+<meta property="og:image" content="https://mc.valens429.site/cover.png">
+<meta property="og:url" content="https://mc.valens429.site/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0B1020">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0B1020; --ink-2:#131A30; --ink-3:#1D2644; --line-d:#2A345A;
+  --paper:#EDF0F7; --white:#FFFFFF; --text:#121829; --muted:#586280; --line:#D3D9E8;
+  --cyan:#00E0F0; --cyan-ink:#00707C; --violet:#9B6BFF; --coral:#FF5C7A; --coral-ink:#C42A4A;
+  --on-ink:#E8ECF7; --muted-d:#A5AFCB;
+  --display:"Unbounded","Trebuchet MS",system-ui,sans-serif;
+  --body:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--body);font-size:17px;line-height:1.6;color:var(--text);background:var(--paper);-webkit-font-smoothing:antialiased}
+img{max-width:100%;height:auto;display:block}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:3px;border-radius:6px}
+.wrap{width:min(1180px,100% - 48px);margin-inline:auto}
+code,.cmd{font-family:var(--mono);font-weight:500}
+
+/* ---------- nav ---------- */
+.nav{position:absolute;inset:0 0 auto 0;z-index:10}
+.nav .wrap{display:flex;align-items:center;gap:28px;height:76px}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--on-ink);font-family:var(--display);font-weight:700;font-size:17px;margin-right:auto}
+.brand img{width:34px;height:34px;border-radius:9px}
+.nav a.link{color:var(--muted-d);text-decoration:none;font-size:15px;font-weight:600}
+.nav a.link:hover{color:#fff}
+.lang{font:600 13px var(--body);color:var(--on-ink);background:transparent;border:1px solid var(--line-d);border-radius:999px;padding:7px 14px;cursor:pointer}
+.lang:hover{border-color:var(--cyan)}
+
+/* ---------- buttons ---------- */
+.btn{display:inline-flex;align-items:center;gap:10px;font:700 16px var(--body);text-decoration:none;border-radius:12px;padding:14px 22px;border:1px solid transparent;cursor:pointer;transition:transform .15s,background .15s}
+.btn-primary{background:var(--cyan);color:#04141A}
+.btn-primary:hover{background:#5CF0FA;transform:translateY(-2px)}
+.btn-ghost{color:var(--on-ink);border-color:var(--line-d)}
+.btn-ghost:hover{border-color:var(--cyan)}
+.btn-dark{background:var(--ink);color:#fff}
+
+/* ---------- hero ---------- */
+.hero{position:relative;background:var(--ink);color:var(--on-ink);padding:116px 0 72px;overflow:hidden;
+  background-image:radial-gradient(900px 500px at 88% -10%,rgba(0,224,240,.22),transparent 60%),radial-gradient(700px 480px at -5% 105%,rgba(155,107,255,.20),transparent 60%)}
+.hero-head{display:grid;grid-template-columns:1.6fr 1fr;gap:48px;align-items:end;margin-bottom:36px}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(2.1rem,4.3vw,3.5rem);line-height:1.08;letter-spacing:-.02em}
+.lead{font-size:19px;color:var(--muted-d);max-width:46ch}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.fine{font-size:14px;color:var(--muted-d);margin-top:14px}
+
+/* ---------- demo ---------- */
+.demo{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:stretch}
+.stage{background:var(--ink-2);border:1px solid var(--line-d);border-radius:18px;padding:10px;box-shadow:0 30px 80px -30px rgba(0,224,240,.25)}
+.stage-top{display:flex;align-items:center;gap:8px;padding:4px 8px 10px;color:var(--muted-d);font-size:13px;font-weight:600}
+.stage-top i{width:10px;height:10px;border-radius:50%;background:var(--line-d)}
+.stage-top span{margin-left:6px}
+.screen{position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;
+  background:linear-gradient(135deg,#1A2352 0%,#2C1D58 55%,#0F3050 100%)}
+.screen::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:34px 34px}
+.ov{position:absolute;display:flex;align-items:center;gap:8px;background:rgba(8,12,28,.72);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:8px 14px;backdrop-filter:blur(6px);font-weight:700}
+.ov-counter{left:3%;top:5%;font-size:clamp(14px,2.2vw,22px)}
+.ov-counter b{font-family:var(--mono);min-width:1.4ch;text-align:right}
+.ov-heart{right:3%;top:5%;font-size:clamp(14px,2.2vw,22px)}
+.ov-heart .h{color:var(--coral);display:inline-block;animation:beat var(--beat,.83s) infinite ease-in-out}
+.ov-heart b{font-family:var(--mono)}
+.ov-heart small{font-size:.55em;color:var(--muted-d);font-weight:600}
+@keyframes beat{0%,100%{transform:scale(1)}18%{transform:scale(1.28)}36%{transform:scale(1)}}
+.ov-hype{left:50%;bottom:5%;transform:translateX(-50%);width:min(60%,420px);padding:6px;border-radius:999px;display:block;position:absolute}
+.hype-track{position:relative;height:26px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden}
+.hype-fill{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,var(--violet),var(--cyan));border-radius:999px;transition:width .35s}
+.hype-lbl{position:absolute;inset:0;display:grid;place-items:center;font:700 12px var(--mono);letter-spacing:.04em;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.ov-mascot{left:3%;bottom:5%;font-size:clamp(22px,3.6vw,38px);flex-direction:column;gap:0;line-height:1.1;padding:8px 12px}
+.ov-mascot small{font:600 11px var(--body);color:var(--muted-d)}
+.ov-mascot .e{display:inline-block;transition:transform .25s}
+.ov-mascot.pop .e{transform:scale(1.35) rotate(-8deg)}
+.float{position:absolute;pointer-events:none;font-size:26px;animation:rise 1.4s ease-out forwards;z-index:30}
+@keyframes rise{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-70px)}}
+.rain{position:absolute;top:-10%;font-size:28px;pointer-events:none;animation:fall linear forwards;z-index:25}
+@keyframes fall{to{transform:translateY(130cqh) rotate(40deg);opacity:.9}}
+.screen{container-type:size}
+
+.win{position:absolute;background:#F3F4F8;color:#111;border-radius:8px;box-shadow:0 18px 40px -12px rgba(0,0,0,.6);overflow:hidden;font:600 12px var(--body);animation:open .22s ease-out;z-index:5}
+@keyframes open{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:none}}
+.win .bar{display:flex;align-items:center;justify-content:space-between;background:#1F2937;color:#fff;padding:5px 8px;font-size:11px}
+.win .bar i{font-style:normal;opacity:.7}
+.paint{left:11%;top:16%;width:34%}
+.paint svg{display:block;width:100%;background:#fff}
+.paint path{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:5;stroke-dasharray:420;stroke-dashoffset:420;animation:draw 1.8s .15s forwards}
+.paint path:nth-child(2){animation-delay:.9s}
+.paint path:nth-child(3){animation-delay:1.5s}
+@keyframes draw{to{stroke-dashoffset:0}}
+.calc{right:12%;top:20%;width:22%}
+.calc .disp{background:#fff;text-align:right;font:700 clamp(12px,1.9vw,20px) var(--mono);padding:6px 8px}
+.calc .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:4px;background:#DADDE8}
+.calc .keys span{background:#fff;border-radius:3px;text-align:center;padding:3px 0;font-size:10px}
+.popup{left:50%;top:38%;width:30%;transform:translateX(-50%);animation:openx .22s ease-out}
+@keyframes openx{from{opacity:0;transform:translateX(-50%) scale(.88)}to{opacity:1;transform:translateX(-50%)}}
+.popup .body{padding:12px 12px 8px;font-weight:600;font-size:13px;overflow-wrap:anywhere}
+.popup .ok{display:block;margin:4px 10px 10px auto;width:64px;text-align:center;background:#E5E7EF;border:1px solid #B9BED0;border-radius:4px;padding:2px 0;font-size:12px}
+.cursor{position:absolute;left:50%;top:50%;width:22px;height:22px;z-index:40;pointer-events:none;transition:left .6s cubic-bezier(.2,.8,.2,1),top .6s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+.ripple{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border:2px solid var(--cyan);border-radius:50%;animation:rip .6s ease-out forwards;z-index:39;pointer-events:none}
+@keyframes rip{to{transform:scale(4);opacity:0}}
+
+/* ---------- chat ---------- */
+.chat{display:flex;flex-direction:column;background:var(--ink-2);border:1px solid var(--line-d);border-radius:18px;min-height:380px;max-height:640px}
+.chat-head{padding:14px 16px;border-bottom:1px solid var(--line-d);font:700 14px var(--body);display:flex;align-items:center;gap:8px}
+.chat-head::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 4px rgba(255,92,122,.2)}
+#log{list-style:none;padding:12px 16px;flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:7px;font-size:14.5px;line-height:1.4}
+#log li{overflow-wrap:anywhere}
+#log .u{font-weight:700;margin-right:6px}
+#log .sys{color:var(--muted-d);font-size:13px}
+#log .sys b{color:var(--cyan);font-weight:700}
+#log .bad{color:#FFA9B8}
+.quick{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 10px}
+.quick button{font:500 12.5px var(--mono);color:var(--on-ink);background:var(--ink-3);border:1px solid var(--line-d);border-radius:8px;padding:5px 9px;cursor:pointer}
+.quick button:hover{border-color:var(--cyan)}
+.quick button.pts{border-color:#4A3E8C}
+#form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line-d)}
+#msg{flex:1;min-width:0;font:500 14px var(--mono);color:#fff;background:var(--ink);border:1px solid var(--line-d);border-radius:10px;padding:11px 12px}
+#msg::placeholder{color:#7C87A8}
+#form button{font:700 14px var(--body);background:var(--violet);color:#fff;border:0;border-radius:10px;padding:0 16px;cursor:pointer}
+.demo-note{margin-top:14px;font-size:14px;color:var(--muted-d)}
+
+/* ---------- sections ---------- */
+section.s{padding:112px 0}
+h2{font-family:var(--display);font-weight:700;font-size:clamp(1.7rem,3.4vw,2.7rem);line-height:1.12;letter-spacing:-.015em;max-width:26ch}
+.sub{margin-top:18px;color:var(--muted);max-width:56ch;font-size:18px}
+
+.groups{display:grid;grid-template-columns:repeat(3,1fr);gap:56px;margin-top:56px}
+.group h3{font:700 19px var(--body);margin-bottom:6px}
+.group > p{color:var(--muted);font-size:15px;margin-bottom:18px;max-width:34ch}
+.group dl{display:grid;gap:12px}
+.group dt{display:inline-block;font:700 13.5px var(--mono);background:#DCE3F3;color:#14204A;border-radius:7px;padding:2px 8px;margin-bottom:2px}
+.group dd{font-size:15.5px;color:var(--text)}
+.group.danger dt{background:#FFD9E0;color:#7A1230}
+.group.danger > p{color:var(--coral-ink)}
+.own{margin-top:56px;padding-top:28px;border-top:1px solid var(--line);display:flex;gap:18px;align-items:baseline;flex-wrap:wrap}
+.own b{font-weight:700}
+.own span{color:var(--muted)}
+
+.tour{display:grid;grid-template-columns:300px minmax(0,1fr);gap:48px;margin-top:48px;align-items:start}
+.tabs{display:grid;gap:4px}
+.tabs button{text-align:left;font:600 17px var(--body);color:var(--muted);background:transparent;border:0;border-left:3px solid var(--line);padding:10px 16px;cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--text);border-left-color:var(--cyan-ink);background:var(--white)}
+.tabs button small{display:block;font-weight:500;font-size:14px;color:var(--muted);margin-top:2px}
+.shot{background:var(--ink);border-radius:14px;padding:8px;box-shadow:0 30px 60px -30px rgba(11,16,32,.55)}
+.shot img{border-radius:8px;width:100%}
+
+.rw{background:var(--white)}
+.rw-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:72px;align-items:center;margin-top:48px}
+.steps{list-style:none;padding:0;counter-reset:s;display:grid;gap:26px}
+.steps li{counter-increment:s;position:relative;padding-left:54px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:36px;height:36px;border-radius:50%;background:var(--ink);color:var(--cyan);display:grid;place-items:center;font:700 16px var(--display)}
+.steps b{display:block;font-size:18px;margin-bottom:2px}
+.steps p{color:var(--muted);font-size:16px;max-width:52ch}
+.rw-shot{border-radius:14px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(11,16,32,.6);border:1px solid var(--line)}
+
+.sec-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:48px 72px;margin-top:56px}
+.sec-grid h3{font:700 19px var(--body);margin-bottom:6px}
+.sec-grid p{color:var(--muted);font-size:16px;max-width:46ch}
+.profiles{margin-top:64px;display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--white)}
+.profiles > div{padding:26px 28px;border-right:1px solid var(--line)}
+.profiles > div:last-child{border-right:0}
+.meter{display:flex;gap:5px;margin-bottom:14px}
+.meter i{width:34px;height:8px;border-radius:4px;background:var(--line)}
+.profiles .on i.f{background:var(--cyan-ink)}
+.profiles .chaos i.f{background:var(--coral)}
+.profiles h4{font:700 18px var(--body)}
+.profiles p{color:var(--muted);font-size:15px;margin-top:4px}
+
+.dl{background:var(--ink);color:var(--on-ink);background-image:radial-gradient(700px 400px at 50% 120%,rgba(0,224,240,.2),transparent 60%)}
+.dl h2{color:#fff}
+.dl .sub{color:var(--muted-d)}
+.dl-grid{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center}
+.dl-steps{list-style:none;padding:0;display:grid;gap:14px;font-size:18px}
+.dl-steps li{display:flex;gap:14px;align-items:baseline}
+.dl-steps li span{font:700 14px var(--mono);color:var(--cyan)}
+.dl .cta{margin-top:30px}
+.warn{margin-top:20px;font-size:14px;color:var(--muted-d);max-width:52ch}
+
+footer{background:var(--ink);color:var(--muted-d);border-top:1px solid var(--line-d);padding:36px 0;font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center}
+footer a{color:var(--on-ink)}
+footer .sp{margin-left:auto}
+
+@media (max-width:1020px){
+  .hero-head{grid-template-columns:1fr;gap:24px}
+  .demo{grid-template-columns:1fr}
+  .chat{max-height:460px}
+  .groups{grid-template-columns:1fr;gap:44px}
+  .tour,.rw-grid,.dl-grid,.sec-grid{grid-template-columns:1fr;gap:36px}
+  .tabs{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+  .tabs button small{display:none}
+  .profiles{grid-template-columns:1fr}
+  .profiles > div{border-right:0;border-bottom:1px solid var(--line)}
+  .profiles > div:last-child{border-bottom:0}
+}
+@media (max-width:640px){
+  body{font-size:16px}
+  .nav a.link{display:none}
+  section.s{padding:80px 0}
+  .ov-mascot small{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important}
+}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="favicon.png" alt="" width="34" height="34">Mirage Controller</a>
+    <a class="link" href="#que-hace" data-i18n="nav_cmds">Comandos</a>
+    <a class="link" href="#recompensas" data-i18n="nav_rewards">Recompensas</a>
+    <a class="link" href="#seguridad" data-i18n="nav_security">Seguridad</a>
+    <button class="lang" id="lang" type="button" aria-label="Cambiar idioma / Change language">EN</button>
+  </div>
+</header>
+
+<main id="top">
+<section class="hero">
+  <div class="wrap hero-head">
+    <h1 data-i18n-html="h1">Tu chat manda.<br>Tu PC obedece.</h1>
+    <div>
+      <p class="lead" data-i18n="lead">Mirage Controller deja que el chat de Twitch abra programas, active overlays y use atajos en tu PC. Vos decidís quién puede usar cada comando.</p>
+      <div class="cta">
+        <a class="btn btn-primary" href="https://github.com/Valens429/MirageController/releases/latest" data-i18n="cta_dl">Descargar para Windows</a>
+        <a class="btn btn-ghost" href="https://github.com/Valens429/MirageController" data-i18n="cta_gh">Ver en GitHub</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap demo">
+    <div class="stage">
+      <div class="stage-top"><i></i><i></i><i></i><span data-i18n="stage_label">Tu PC, en vivo</span></div>
+      <div class="screen" id="screen">
+        <div class="ov ov-counter"><span aria-hidden="true">💀</span><b id="cnt">0</b></div>
+        <div class="ov ov-heart"><span class="h" aria-hidden="true">♥</span><b id="bpm">72</b><small>BPM</small></div>
+        <div class="ov ov-hype"><div class="hype-track"><div class="hype-fill" id="hfill"></div><div class="hype-lbl" id="hlbl">HYPE 0%</div></div></div>
+        <div class="ov ov-mascot" id="mascot"><span class="e" aria-hidden="true">🐣</span><small id="mood">…</small></div>
+        <svg class="cursor" id="cursor" viewBox="0 0 22 22" aria-hidden="true"><path d="M3 2l15 9-6.5 1.6L8.8 19z" fill="#fff" stroke="#111" stroke-width="1.5" stroke-linejoin="round"/></svg>
+      </div>
+    </div>
+    <aside class="chat" aria-label="Chat">
+      <div class="chat-head" data-i18n="chat_head">Chat de Twitch</div>
+      <ol id="log" aria-live="polite"></ol>
+      <div class="quick" id="quick"></div>
+      <form id="form" autocomplete="off">
+        <input id="msg" type="text" maxlength="80" aria-label="Chat" placeholder="Escribí un comando: %hype">
+        <button type="submit" data-i18n="send">Enviar</button>
+      </form>
+    </aside>
+  </div>
+  <div class="wrap"><p class="demo-note" data-i18n="demo_note">Esto es una demo en el navegador: probá los comandos del chat y mirá qué pasa en la pantalla. Los que tienen 💎 solo funcionan con canje de puntos, y los de mods o del streamer te los va a rechazar.</p></div>
+</section>
+
+<section class="s" id="que-hace">
+  <div class="wrap">
+    <h2 data-i18n="h_what">Todo lo que tu chat puede tocar</h2>
+    <p class="sub" data-i18n="sub_what">Cada comando se prende y se apaga por separado, y cada uno tiene su propio permiso y su cooldown.</p>
+    <div class="groups">
+      <div class="group">
+        <h3 data-i18n="g1_t">Overlays en pantalla</h3>
+        <p data-i18n="g1_p">Se ven en tu stream y reaccionan al chat.</p>
+        <dl>
+          <div><dt>%+1</dt> <dt>%-1</dt><dd data-i18n="g1_a">Contador de muertes, o de lo que quieras.</dd></div>
+          <div><dt>%heart</dt><dd data-i18n="g1_b">Pulsómetro que el chat puede disparar. Ej: %heart 999</dd></div>
+          <div><dt>%hype</dt><dd data-i18n="g1_c">Barra de hype. Al llegar al 100% llueven emotes.</dd></div>
+          <div><dt>%feed</dt> <dt>%pet</dt><dd data-i18n="g1_d">Una mascota virtual a la que el chat alimenta y acaricia.</dd></div>
+        </dl>
+      </div>
+      <div class="group">
+        <h3 data-i18n="g2_t">Acciones en tu PC</h3>
+        <p data-i18n="g2_p">Cosas que pasan de verdad en tu escritorio.</p>
+        <dl>
+          <div><dt>%paint</dt> <dt>%calc</dt><dd data-i18n="g2_a">Abren Paint o la Calculadora.</dd></div>
+          <div><dt>%link</dt><dd data-i18n="g2_b">Abre un enlace, pasando por el filtro de seguridad.</dd></div>
+          <div><dt>%popup</dt><dd data-i18n="g2_c">Muestra un aviso en pantalla con el mensaje del chat.</dd></div>
+          <div><dt>%press</dt> <dt>%type</dt><dd data-i18n="g2_d">Aprietan una tecla o escriben texto fantasma.</dd></div>
+          <div><dt>%mouse</dt> <dt>%click</dt><dd data-i18n="g2_e">Teletransportan el cursor y hacen clic.</dd></div>
+        </dl>
+      </div>
+      <div class="group danger">
+        <h3 data-i18n="g3_t">Modo avanzado</h3>
+        <p data-i18n="g3_p">Apagados por defecto y ocultos hasta que los actives. Piden confirmación.</p>
+        <dl>
+          <div><dt>%scream</dt><dd data-i18n="g3_a">Un jumpscare directo a tu pantalla.</dd></div>
+          <div><dt>%volmax</dt> <dt>%volmin</dt><dd data-i18n="g3_b">Volumen al 100% o al 0%.</dd></div>
+          <div><dt>%taskkill</dt> <dt>%altf4</dt><dd data-i18n="g3_c">Cierran un programa o una ventana.</dd></div>
+          <div><dt>%lock</dt><dd data-i18n="g3_d">Bloquea la PC.</dd></div>
+          <div><dt>%shutdown</dt> <dt>%abort</dt><dd data-i18n="g3_e">Apaga la PC en 60 segundos, o cancela el apagado.</dd></div>
+          <div><dt>%cmd</dt> <dt>%powershell</dt><dd data-i18n="g3_f">Ejecutan código en la consola.</dd></div>
+        </dl>
+      </div>
+    </div>
+    <p class="own"><b data-i18n="own_b">Y los tuyos.</b><span data-i18n="own_s">Creá comandos propios que abren una web o un programa, o muestran un aviso, con el nombre y el permiso que quieras.</span></p>
+  </div>
+</section>
+
+<section class="s" style="background:var(--white);padding-top:96px">
+  <div class="wrap">
+    <h2 data-i18n="h_app">Una app clara, sin vueltas</h2>
+    <p class="sub" data-i18n="sub_app">Todo está en cinco pantallas. Así se ve Mirage Controller por dentro.</p>
+    <div class="tour">
+      <div class="tabs" role="tablist" id="tabs"></div>
+      <div class="shot"><img id="shot" src="screenshots/home.png" alt="" width="1080" height="720"></div>
+    </div>
+  </div>
+</section>
+
+<section class="s rw" id="recompensas" style="background:var(--paper)">
+  <div class="wrap">
+    <h2 data-i18n="h_rw">Canjes de puntos que ejecutan comandos</h2>
+    <p class="sub" data-i18n="sub_rw">Conectá una recompensa del canal con cualquier comando. Un asistente te lleva paso a paso.</p>
+    <div class="rw-grid">
+      <ol class="steps">
+        <li><b data-i18n="rw1_b">Creá la recompensa en Twitch</b><p data-i18n="rw1_p">Activá «Requiere que el espectador ingrese texto». Lo que escriba se usa como argumento del comando.</p></li>
+        <li><b data-i18n="rw2_b">Elegí qué hace</b><p data-i18n="rw2_p">Escogé un comando que ya tengas o creá uno nuevo. Si querés, queda solo para el canje: escribirlo en el chat no hace nada.</p></li>
+        <li><b data-i18n="rw3_b">Canjeala una vez</b><p data-i18n="rw3_p">Mirage la detecta sola y la vinculás con un clic.</p></li>
+      </ol>
+      <div class="rw-shot"><img id="wiz" src="screenshots/reward-wizard.png" alt="" width="600" height="640"></div>
+    </div>
+  </div>
+</section>
+
+<section class="s" id="seguridad" style="background:var(--white)">
+  <div class="wrap">
+    <h2 data-i18n="h_sec">Vos tenés la última palabra</h2>
+    <p class="sub" data-i18n="sub_sec">Dejar que el chat toque tu PC solo tiene gracia si podés controlar hasta dónde.</p>
+    <div class="sec-grid">
+      <div><h3 data-i18n="s1_t">Permisos por comando</h3><p data-i18n="s1_p">Cada comando es para todos, para subs y VIPs, para mods o solo para vos.</p></div>
+      <div><h3 data-i18n="s2_t">Cooldowns</h3><p data-i18n="s2_p">Un tiempo de espera para que nadie te llene la pantalla spameando.</p></div>
+      <div><h3 data-i18n="s3_t">Lo peligroso empieza apagado</h3><p data-i18n="s3_p">Cerrar programas o apagar la PC solo aparece en modo avanzado, y pide confirmación al activarlo.</p></div>
+      <div><h3 data-i18n="s4_t">Filtros de bloqueo</h3><p data-i18n="s4_p">Listas de palabras, símbolos y enlaces bloqueados que podés editar.</p></div>
+    </div>
+    <div class="profiles">
+      <div class="on"><div class="meter"><i class="f"></i><i></i><i></i></div><h4 data-i18n="p1_t">Seguro</h4><p data-i18n="p1_p">Solo los mods usan comandos, con cooldowns largos.</p></div>
+      <div class="on"><div class="meter"><i class="f"></i><i class="f"></i><i></i></div><h4 data-i18n="p2_t">Interactivo</h4><p data-i18n="p2_p">El público usa lo divertido; lo sensible queda para vos.</p></div>
+      <div class="chaos on"><div class="meter"><i class="f"></i><i class="f"></i><i class="f"></i></div><h4 data-i18n="p3_t">Caos</h4><p data-i18n="p3_p">Casi todo abierto al público. Con cuidado.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="s dl" id="descargar">
+  <div class="wrap dl-grid">
+    <div>
+      <h2 data-i18n="h_dl">Probala en tu stream</h2>
+      <p class="sub" data-i18n="sub_dl">Mirage Controller es para Windows. Descargá el .exe y conectá tu canal.</p>
+      <div class="cta">
+        <a class="btn btn-primary" href="https://github.com/Valens429/MirageController/releases/latest" data-i18n="cta_dl">Descargar para Windows</a>
+        <a class="btn btn-ghost" href="https://github.com/Valens429/MirageController" data-i18n="cta_gh">Ver en GitHub</a>
+      </div>
+      <p class="warn" data-i18n="warn">El .exe todavía no está firmado, así que Windows puede mostrar un aviso de SmartScreen la primera vez que lo abras.</p>
+    </div>
+    <ol class="dl-steps">
+      <li><span>1</span><div data-i18n="d1">Descargá MirageController.exe y abrilo.</div></li>
+      <li><span>2</span><div data-i18n="d2">Tocá «Conectar con Twitch» y autorizá el acceso al chat.</div></li>
+      <li><span>3</span><div data-i18n="d3">Activá los comandos que quieras y probalos escribiendo en tu chat.</div></li>
+    </ol>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Mirage Controller</span>
+    <a href="https://github.com/Valens429/MirageController">GitHub</a>
+    <a href="https://github.com/Valens429/MirageController/releases">Releases</a>
+    <span class="sp" data-i18n="legal">Mirage Controller no está afiliado a Twitch.</span>
+  </div>
+</footer>
+
+<script>
+(function(){
+"use strict";
+var TXT = {
+es:{
+ title:"Mirage Controller · Tu chat de Twitch controla tu PC",
+ nav_cmds:"Comandos",nav_rewards:"Recompensas",nav_security:"Seguridad",
+ h1:"Tu chat manda.<br>Tu PC obedece.",
+ lead:"Mirage Controller deja que el chat de Twitch abra programas, active overlays y use atajos en tu PC. Vos decidís quién puede usar cada comando.",
+ cta_dl:"Descargar para Windows",cta_gh:"Ver en GitHub",
+ stage_label:"Tu PC, en vivo",chat_head:"Chat de Twitch",send:"Enviar",
+ ph:"Escribí un comando: %hype",
+ demo_note:"Esto es una demo en el navegador: probá los comandos del chat y mirá qué pasa en la pantalla. Los que tienen 💎 solo funcionan con canje de puntos, y los de mods o del streamer te los va a rechazar.",
+ h_what:"Todo lo que tu chat puede tocar",sub_what:"Cada comando se prende y se apaga por separado, y cada uno tiene su propio permiso y su cooldown.",
+ g1_t:"Overlays en pantalla",g1_p:"Se ven en tu stream y reaccionan al chat.",g1_a:"Contador de muertes, o de lo que quieras.",g1_b:"Pulsómetro que el chat puede disparar. Ej: %heart 999",g1_c:"Barra de hype. Al llegar al 100% llueven emotes.",g1_d:"Una mascota virtual a la que el chat alimenta y acaricia.",
+ g2_t:"Acciones en tu PC",g2_p:"Cosas que pasan de verdad en tu escritorio.",g2_a:"Abren Paint o la Calculadora.",g2_b:"Abre un enlace, pasando por el filtro de seguridad.",g2_c:"Muestra un aviso en pantalla con el mensaje del chat.",g2_d:"Aprietan una tecla o escriben texto fantasma.",g2_e:"Teletransportan el cursor y hacen clic.",
+ g3_t:"Modo avanzado",g3_p:"Apagados por defecto y ocultos hasta que los actives. Piden confirmación.",g3_a:"Un jumpscare directo a tu pantalla.",g3_b:"Volumen al 100% o al 0%.",g3_c:"Cierran un programa o una ventana.",g3_d:"Bloquea la PC.",g3_e:"Apaga la PC en 60 segundos, o cancela el apagado.",g3_f:"Ejecutan código en la consola.",
+ own_b:"Y los tuyos.",own_s:"Creá comandos propios que abren una web o un programa, o muestran un aviso, con el nombre y el permiso que quieras.",
+ h_app:"Una app clara, sin vueltas",sub_app:"Todo está en cinco pantallas. Así se ve Mirage Controller por dentro.",
+ t_home:"Inicio",t_home_d:"Conectás tu canal y ves la actividad en vivo.",t_commands:"Comandos",t_commands_d:"Prendés, apagás y ajustás cada comando.",t_overlays:"Overlays",t_overlays_d:"Contador, pulsómetro, hype y mascota.",t_rewards:"Recompensas",t_rewards_d:"Canjes de puntos vinculados a comandos.",t_settings:"Ajustes",t_settings_d:"Idioma, perfiles rápidos y seguridad.",
+ h_rw:"Canjes de puntos que ejecutan comandos",sub_rw:"Conectá una recompensa del canal con cualquier comando. Un asistente te lleva paso a paso.",
+ rw1_b:"Creá la recompensa en Twitch",rw1_p:"Activá «Requiere que el espectador ingrese texto». Lo que escriba se usa como argumento del comando.",
+ rw2_b:"Elegí qué hace",rw2_p:"Escogé un comando que ya tengas o creá uno nuevo. Si querés, queda solo para el canje: escribirlo en el chat no hace nada.",
+ rw3_b:"Canjeala una vez",rw3_p:"Mirage la detecta sola y la vinculás con un clic.",
+ h_sec:"Vos tenés la última palabra",sub_sec:"Dejar que el chat toque tu PC solo tiene gracia si podés controlar hasta dónde.",
+ s1_t:"Permisos por comando",s1_p:"Cada comando es para todos, para subs y VIPs, para mods o solo para vos.",
+ s2_t:"Cooldowns",s2_p:"Un tiempo de espera para que nadie te llene la pantalla spameando.",
+ s3_t:"Lo peligroso empieza apagado",s3_p:"Cerrar programas o apagar la PC solo aparece en modo avanzado, y pide confirmación al activarlo.",
+ s4_t:"Filtros de bloqueo",s4_p:"Listas de palabras, símbolos y enlaces bloqueados que podés editar.",
+ p1_t:"Seguro",p1_p:"Solo los mods usan comandos, con cooldowns largos.",p2_t:"Interactivo",p2_p:"El público usa lo divertido; lo sensible queda para vos.",p3_t:"Caos",p3_p:"Casi todo abierto al público. Con cuidado.",
+ h_dl:"Probala en tu stream",sub_dl:"Mirage Controller es para Windows. Descargá el .exe y conectá tu canal.",
+ warn:"El .exe todavía no está firmado, así que Windows puede mostrar un aviso de SmartScreen la primera vez que lo abras.",
+ d1:"Descargá MirageController.exe y abrilo.",d2:"Tocá «Conectar con Twitch» y autorizá el acceso al chat.",d3:"Activá los comandos que quieras y probalos escribiendo en tu chat.",
+ legal:"Mirage Controller no está afiliado a Twitch.",
+ you:"tú",w_paint:"Sin título - Paint",w_calc:"Calculadora",w_hi:"¡Hola desde el chat!",used:"usó",cd:"en cooldown",only_sub:"es solo para subs y VIPs",only_mod:"es solo para mods",only_streamer:"es solo para el streamer",only_pts:"solo funciona con canje de puntos 💎",
+ mood:["Con hambre…","Tranquilo","Contento","Encantado"],demo_in:"Entraste al chat. Escribí un comando."
+},
+en:{
+ title:"Mirage Controller · Your Twitch chat controls your PC",
+ nav_cmds:"Commands",nav_rewards:"Rewards",nav_security:"Security",
+ h1:"Your chat commands.<br>Your PC obeys.",
+ lead:"Mirage Controller lets Twitch chat open programs, trigger overlays and press shortcuts on your PC. You decide who can use each command.",
+ cta_dl:"Download for Windows",cta_gh:"View on GitHub",
+ stage_label:"Your PC, live",chat_head:"Twitch chat",send:"Send",
+ ph:"Type a command: %hype",
+ demo_note:"This is a browser demo: try the chat commands and watch the screen. The ones marked 💎 only work through a channel point redemption, and mod or streamer commands will be rejected.",
+ h_what:"Everything your chat can touch",sub_what:"Every command switches on and off on its own, with its own permission and cooldown.",
+ g1_t:"On-screen overlays",g1_p:"They show up on your stream and react to chat.",g1_a:"Death counter, or counter for anything.",g1_b:"A heart rate monitor chat can spike. E.g. %heart 999",g1_c:"A hype bar. At 100% it rains emotes.",g1_d:"A virtual pet your chat feeds and pets.",
+ g2_t:"Actions on your PC",g2_p:"Things that really happen on your desktop.",g2_a:"Open Paint or Calculator.",g2_b:"Opens a link, through the safety filter.",g2_c:"Shows an on-screen alert with the chat's message.",g2_d:"Press a key or type ghost text.",g2_e:"Teleport the cursor and click.",
+ g3_t:"Advanced mode",g3_p:"Off by default and hidden until you enable them. They ask for confirmation.",g3_a:"A jumpscare straight to your screen.",g3_b:"Volume to 100% or 0%.",g3_c:"Close a program or a window.",g3_d:"Locks the PC.",g3_e:"Shuts the PC down in 60 seconds, or cancels it.",g3_f:"Run code in the console.",
+ own_b:"And your own.",own_s:"Create custom commands that open a website or a program, or show an alert, with any name and permission you like.",
+ h_app:"A clear app, no detours",sub_app:"Everything lives in five screens. This is what Mirage Controller looks like inside.",
+ t_home:"Home",t_home_d:"Connect your channel and watch live activity.",t_commands:"Commands",t_commands_d:"Turn on, turn off and tune every command.",t_overlays:"Overlays",t_overlays_d:"Counter, heart rate, hype and mascot.",t_rewards:"Rewards",t_rewards_d:"Channel point redemptions linked to commands.",t_settings:"Settings",t_settings_d:"Language, quick profiles and security.",
+ h_rw:"Channel point redemptions that run commands",sub_rw:"Link a channel reward to any command. A wizard walks you through it.",
+ rw1_b:"Create the reward on Twitch",rw1_p:"Turn on “Require viewer to enter text”. Whatever they type becomes the command's argument.",
+ rw2_b:"Choose what it does",rw2_p:"Pick a command you already have or create a new one. Optionally it works only through the redemption: typing it in chat does nothing.",
+ rw3_b:"Redeem it once",rw3_p:"Mirage detects it by itself and you link it with one click.",
+ h_sec:"You have the final say",sub_sec:"Letting chat touch your PC is only fun if you control how far it goes.",
+ s1_t:"Permissions per command",s1_p:"Each command is for everyone, for subs and VIPs, for mods, or just for you.",
+ s2_t:"Cooldowns",s2_p:"A waiting time so nobody floods your screen by spamming.",
+ s3_t:"Dangerous things start off",s3_p:"Closing programs or shutting the PC down only shows up in advanced mode, and asks for confirmation when enabled.",
+ s4_t:"Blocklists",s4_p:"Lists of blocked words, symbols and links that you can edit.",
+ p1_t:"Safe",p1_p:"Only mods use commands, with long cooldowns.",p2_t:"Interactive",p2_p:"The public gets the fun stuff; sensitive ones stay yours.",p3_t:"Chaos",p3_p:"Almost everything open to the public. Careful.",
+ h_dl:"Try it on your stream",sub_dl:"Mirage Controller is for Windows. Download the .exe and connect your channel.",
+ warn:"The .exe isn't signed yet, so Windows may show a SmartScreen warning the first time you open it.",
+ d1:"Download MirageController.exe and open it.",d2:"Click “Connect with Twitch” and allow chat access.",d3:"Turn on the commands you want and try them by typing in your chat.",
+ legal:"Mirage Controller is not affiliated with Twitch.",
+ you:"you",w_paint:"Untitled - Paint",w_calc:"Calculator",w_hi:"Hello from chat!",used:"used",cd:"on cooldown",only_sub:"is for subs and VIPs only",only_mod:"is for mods only",only_streamer:"is for the streamer only",only_pts:"only works through a channel point redemption 💎",
+ mood:["Hungry…","Calm","Happy","Delighted"],demo_in:"You joined the chat. Type a command."
+}};
+var lang = "es";
+try{ lang = localStorage.getItem("mc-lang") || ((navigator.language||"es").toLowerCase().indexOf("es")===0 ? "es" : "en"); }catch(e){}
+function T(k){ return TXT[lang][k]; }
+
+/* ---------- tour tabs ---------- */
+var TABS = ["home","commands","overlays","rewards","settings"];
+var tabsEl = document.getElementById("tabs"), shotEl = document.getElementById("shot"), wizEl = document.getElementById("wiz");
+var cur = "home";
+function renderTabs(){
+  tabsEl.textContent = "";
+  TABS.forEach(function(k){
+    var b = document.createElement("button");
+    b.type="button"; b.setAttribute("role","tab"); b.setAttribute("aria-selected", k===cur ? "true":"false");
+    var s = document.createElement("span"); s.textContent = T("t_"+k); b.appendChild(s);
+    var sm = document.createElement("small"); sm.textContent = T("t_"+k+"_d"); b.appendChild(sm);
+    b.addEventListener("click", function(){ cur = k; renderTabs(); renderShot(); });
+    tabsEl.appendChild(b);
+  });
+}
+function dir(){ return lang==="es" ? "screenshots/es/" : "screenshots/"; }
+function renderShot(){ shotEl.src = dir()+cur+".png"; shotEl.alt = T("t_"+cur)+" — "+T("t_"+cur+"_d"); wizEl.src = dir()+"reward-wizard.png"; wizEl.alt = T("rw1_b"); }
+
+/* ---------- i18n ---------- */
+function applyLang(){
+  document.documentElement.lang = lang;
+  document.title = T("title");
+  document.querySelectorAll("[data-i18n]").forEach(function(el){ el.textContent = T(el.getAttribute("data-i18n")); });
+  document.querySelectorAll("[data-i18n-html]").forEach(function(el){ el.innerHTML = T(el.getAttribute("data-i18n-html")); });
+  document.getElementById("msg").placeholder = T("ph");
+  document.getElementById("lang").textContent = lang==="es" ? "EN" : "ES";
+  renderTabs(); renderShot(); moodUpdate();
+}
+document.getElementById("lang").addEventListener("click", function(){
+  lang = lang==="es" ? "en" : "es";
+  try{ localStorage.setItem("mc-lang", lang); }catch(e){}
+  applyLang();
+});
+
+/* ---------- demo ---------- */
+var screen = document.getElementById("screen"), logEl = document.getElementById("log");
+var cnt=0, hype=0, bpm=72, bpmTimer=null, fed=1, wins={}, last={}, auto=true, timers=[];
+var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+var COLORS = ["#FF7AA2","#7AD7FF","#C9A3FF","#FFD36E","#8BF0B0","#FF9E6E"];
+var cmds = {
+ "+1":{r:"all",cd:1}, "-1":{r:"mod",cd:1}, heart:{r:"all",cd:2}, hype:{r:"all",cd:1}, feed:{r:"all",cd:2}, pet:{r:"all",cd:2},
+ paint:{r:"all",cd:10}, calc:{r:"all",cd:10}, link:{r:"sub",cd:15}, popup:{r:"all",cd:10,pts:1}, press:{r:"sub",cd:2}, type:{r:"sub",cd:5},
+ mouse:{r:"all",cd:5,pts:1}, click:{r:"all",cd:2,pts:1},
+ scream:{r:"mod",cd:30}, volmax:{r:"mod",cd:10}, volmin:{r:"mod",cd:10}, taskkill:{r:"mod",cd:5}, altf4:{r:"mod",cd:5}, lock:{r:"mod",cd:30},
+ shutdown:{r:"streamer",cd:60}, abort:{r:"mod",cd:0}, cmd:{r:"streamer",cd:5}, powershell:{r:"streamer",cd:5}
+};
+function el(tag, cls, text){ var e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
+function sysLine(html){ var li=el("li","sys"); li.appendChild(html); push(li); }
+function push(li){ logEl.appendChild(li); while(logEl.children.length>60) logEl.removeChild(logEl.firstChild); logEl.scrollTop = logEl.scrollHeight; }
+function chatLine(user, text, color){ var li=el("li"); var u=el("span","u",user+":"); u.style.color=color; li.appendChild(u); li.appendChild(document.createTextNode(text)); push(li); }
+function note(text, bad){ var li=el("li","sys"+(bad?" bad":"")); li.textContent="⬡ "+text; push(li); }
+function used(user, name){ var li=el("li","sys"); li.appendChild(document.createTextNode("⬡ @"+user+" "+T("used")+" ")); li.appendChild(el("b",null,"%"+name)); push(li); }
+
+function floatEmoji(ch){ var f=el("div","float",ch); f.style.left=(10+Math.random()*80)+"%"; f.style.top=(45+Math.random()*30)+"%"; screen.appendChild(f); setTimeout(function(){f.remove();},1400); }
+function setHype(v){ hype=Math.max(0,Math.min(100,v)); document.getElementById("hfill").style.width=hype+"%"; document.getElementById("hlbl").textContent="HYPE "+Math.round(hype)+"%"; }
+function setBpm(v){ bpm=v; document.getElementById("bpm").textContent=Math.round(v); screen.style.setProperty("--beat",(60/Math.max(30,v)).toFixed(2)+"s"); }
+function moodUpdate(){ var i=Math.min(3,Math.floor(fed)); document.getElementById("mood").textContent=T("mood")[i]; }
+function emoteRain(){ var set=["💜","🔥","⭐","😂","🎉","👾"]; for(var i=0;i<24;i++){ (function(i){ var e=el("div","rain",set[i%set.length]); e.style.left=(Math.random()*95)+"%"; e.style.animationDuration=(1.6+Math.random()*1.4)+"s"; e.style.animationDelay=(Math.random()*.8)+"s"; screen.appendChild(e); setTimeout(function(){e.remove();},3600); })(i); } }
+function openWin(kind, node, life){ if(wins[kind]) wins[kind].remove(); wins[kind]=node; screen.appendChild(node); setTimeout(function(){ if(wins[kind]===node){ node.remove(); wins[kind]=null; } }, life||7000); }
+function winBar(title){ var b=el("div","bar"); b.appendChild(el("span",null,title)); b.appendChild(el("i",null,"—  ▢  ✕")); return b; }
+
+function doPaint(){
+  var w=el("div","win paint"); w.appendChild(winBar(T("w_paint")));
+  w.insertAdjacentHTML("beforeend",'<svg viewBox="0 0 200 110" aria-hidden="true"><path d="M20 80 C45 20 70 20 90 70 S140 100 175 30" stroke="#E63757"/><path d="M30 95 L170 90" stroke="#2F6BFF"/><circle cx="150" cy="55" r="0" /><path d="M120 20 C140 10 160 14 168 26" stroke="#18A957"/></svg>');
+  openWin("paint",w);
+}
+function doCalc(){
+  var w=el("div","win calc"); w.appendChild(winBar(T("w_calc")));
+  w.appendChild(el("div","disp","1337"));
+  var k=el("div","keys"); "789÷456×123−0.=+".split("").forEach(function(c){ k.appendChild(el("span",null,c)); }); w.appendChild(k);
+  openWin("calc",w);
+}
+function doPopup(text){
+  var w=el("div","win popup"); w.appendChild(winBar("Mirage"));
+  w.appendChild(el("div","body", text||T("w_hi"))); w.appendChild(el("span","ok","OK"));
+  openWin("popup",w,5000);
+}
+function moveCursor(){
+  var c=document.getElementById("cursor"); c.style.left=(12+Math.random()*70)+"%"; c.style.top=(18+Math.random()*60)+"%";
+}
+function doClick(){
+  var c=document.getElementById("cursor"), r=el("div","ripple");
+  r.style.left=c.style.left||"50%"; r.style.top=c.style.top||"50%";
+  var sr=screen.getBoundingClientRect(), cr=c.getBoundingClientRect();
+  r.style.left=(cr.left-sr.left+4)+"px"; r.style.top=(cr.top-sr.top+4)+"px";
+  screen.appendChild(r); setTimeout(function(){r.remove();},650);
+}
+
+var RANK={all:0,sub:1,mod:2,streamer:3};
+function run(user, raw, opts){
+  opts=opts||{};
+  var m=/^%(\S+)(?:\s+([\s\S]*))?$/.exec(raw.trim().toLowerCase());
+  if(!m) return;
+  var name=m[1], args=(m[2]||"").trim(), c=cmds[name];
+  if(!c) return;
+  var role = opts.role || "all";
+  if(c.pts && !opts.reward){ note("%"+name+" "+T("only_pts"),true); return; }
+  if(!opts.reward){
+    if(RANK[role] < RANK[c.r]){ note("%"+name+" "+T(c.r==="sub"?"only_sub":c.r==="mod"?"only_mod":"only_streamer"),true); return; }
+    var now=Date.now(), left=Math.ceil((last[name]||0)+c.cd*1000-now)/1000;
+    if(left>0){ note("%"+name+" "+T("cd")+" ("+Math.ceil(left)+" s)",true); return; }
+    last[name]=now;
+  }
+  used(user,name);
+  switch(name){
+    case "hype": setHype(hype+25); if(hype>=100){ emoteRain(); setTimeout(function(){ setHype(0); },2600); } break;
+    case "heart": var n=parseInt(args,10); setBpm(isNaN(n)? 110+Math.floor(Math.random()*70) : Math.max(40,Math.min(220,n))); clearTimeout(bpmTimer); bpmTimer=setTimeout(function(){ setBpm(72); },7000); break;
+    case "+1": cnt++; document.getElementById("cnt").textContent=cnt; break;
+    case "-1": cnt=Math.max(0,cnt-1); document.getElementById("cnt").textContent=cnt; break;
+    case "feed": fed=Math.min(3.99,fed+1); moodUpdate(); floatEmoji("🍖"); bump(); break;
+    case "pet": fed=Math.min(3.99,fed+.5); moodUpdate(); floatEmoji("💜"); bump(); break;
+    case "paint": doPaint(); break;
+    case "calc": doCalc(); break;
+    case "popup": doPopup(args); break;
+    case "mouse": moveCursor(); break;
+    case "click": doClick(); break;
+  }
+}
+function bump(){ var m=document.getElementById("mascot"); m.classList.add("pop"); setTimeout(function(){ m.classList.remove("pop"); },300); }
+
+/* decay */
+setInterval(function(){ if(hype>0 && hype<100) setHype(hype-1.5); if(fed>1) { fed=Math.max(1,fed-.02); moodUpdate(); } },1000);
+
+/* input */
+var form=document.getElementById("form"), input=document.getElementById("msg");
+function stopAuto(){ auto=false; timers.forEach(clearTimeout); timers=[]; }
+form.addEventListener("submit", function(e){
+  e.preventDefault(); stopAuto();
+  var v=input.value.trim(); if(!v) return; input.value="";
+  chatLine(T("you"), v, "#00E0F0");
+  run(T("you"), v, {role:"all"});
+});
+input.addEventListener("focus", stopAuto);
+
+/* quick chips */
+var QUICK=[["%hype"],["%heart 160"],["%+1"],["%paint"],["%calc"],["%feed"],["%pet"],["%popup hi!",1],["%mouse",1],["%click",1],["%shutdown"]];
+var quick=document.getElementById("quick");
+QUICK.forEach(function(q){
+  var b=el("button",q[1]?"pts":"",(q[1]?"💎 ":"")+q[0]); b.type="button";
+  b.addEventListener("click", function(){ stopAuto(); chatLine(T("you"), q[0], "#00E0F0"); run(T("you"), q[0], {role:"all", reward:!!q[1]}); });
+  quick.appendChild(b);
+});
+
+/* scripted viewers */
+var SCRIPT=[
+ [500,"luna_tv","%hype"],[1500,"pixelpete","%heart 150"],[2500,"neko","%+1"],[3500,"gus","%paint"],
+ [4600,"sofi","%hype"],[5500,"taco","%pet"],[6500,"mod_ana","%calc"],[7600,"zed","%shutdown"],
+ [8700,"luna_tv","%hype"],[9300,"pixelpete","%hype"],[9900,"neko","%hype"]
+];
+var uc={}; function colorFor(u){ if(!uc[u]) uc[u]=COLORS[Object.keys(uc).length%COLORS.length]; return uc[u]; }
+function startAuto(){
+  note(T("demo_in"));
+  if(reduce) return;
+  SCRIPT.forEach(function(s){
+    timers.push(setTimeout(function(){
+      if(!auto) return;
+      chatLine(s[1], s[2], colorFor(s[1]));
+      run(s[1], s[2], {role: s[1]==="mod_ana" ? "mod" : "all"});
+    }, s[0]+600));
+  });
+}
+
+setHype(0); setBpm(72); moodUpdate(); applyLang(); startAuto();
+})();
+</script>
+</body>
+</html>
