@@ -15,3 +15,7 @@ else:
     BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 CONFIG_FILE = os.path.join(BASE_DIR, "mirage_config.json")
+
+# Los recursos empaquetados viven en la carpeta temporal de PyInstaller (_MEIPASS).
+RESOURCE_DIR = getattr(sys, "_MEIPASS", BASE_DIR)
+ICON_FILE = os.path.join(RESOURCE_DIR, "assets", "mirage.ico")

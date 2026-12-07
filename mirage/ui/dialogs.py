@@ -1,5 +1,6 @@
 """Ventanas emergentes: editor de comandos, ajustes de overlays y listas de protección."""
 
+import os
 import re
 import tkinter as tk
 from tkinter import messagebox
@@ -9,6 +10,7 @@ import customtkinter as ctk
 from mirage.commands.registry import (ACTION_CMD, ACTION_POPUP, ACTION_PS, ACTION_URL,
                                       DANGEROUS_ACTIONS, ROLE_KEYS, action_i18n_key,
                                       normalize_action)
+from mirage.constants import ICON_FILE
 from mirage.protections import MotorProtecciones
 from mirage.ui import theme as T
 from mirage.ui.components import button, entry, label, segmented, slider, switch
@@ -31,7 +33,16 @@ class Dialog(ctk.CTkToplevel):
         self.attributes("-topmost", True)
         self._grab_tries = 0
         self.after(80, self._grab)
+        self.after(300, self._set_icon)
         self.bind("<Escape>", lambda e: self.destroy())
+
+    def _set_icon(self):
+        # CTkToplevel pone su ícono por defecto tras ~200 ms; lo reemplazamos por el de Mirage.
+        try:
+            if self.winfo_exists() and os.path.exists(ICON_FILE):
+                self.iconbitmap(ICON_FILE)
+        except tk.TclError:
+            pass
 
     def _grab(self):
         try:

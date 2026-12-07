@@ -1,8 +1,11 @@
 """Bandeja del sistema y cierre de la app."""
 
+import os
 import socket
 import threading
 from tkinter import messagebox
+
+from mirage.constants import ICON_FILE
 from mirage.optional import pystray, Image, ImageDraw, HAS_TRAY
 
 
@@ -11,6 +14,8 @@ class TrayMixin:
 
     def _make_tray_icon_image(self):
         try:
+            if os.path.exists(ICON_FILE):
+                return Image.open(ICON_FILE).convert("RGBA").resize((64, 64))
             img = Image.new("RGB", (64, 64), color="#0B0E14")
             draw = ImageDraw.Draw(img)
             draw.ellipse([8, 8, 56, 56], fill="#00F0FF")
