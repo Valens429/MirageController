@@ -69,6 +69,10 @@ class TrayMixin:
             self._cerrar_app()
 
     def _cerrar_app(self):
+        try:
+            self.web_stop(sync=True)
+        except Exception:
+            pass
         self.is_running = False
         if self.sock:
             try:

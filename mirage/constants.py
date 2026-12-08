@@ -3,7 +3,7 @@
 import os
 import sys
 
-APP_VERSION = "13.0"
+APP_VERSION = "14.0"
 REDIRECT_URI = "http://localhost:17563"
 TWITCH_AUTH_URL = "https://id.twitch.tv/oauth2/authorize"
 TWITCH_API_USERS = "https://api.twitch.tv/helix/users"

@@ -8,7 +8,27 @@ import random
 import ctypes
 import tkinter as tk
 from tkinter import messagebox
+import urllib.parse
 from mirage.optional import pyautogui, winsound, HAS_PYAUTOGUI, HAS_WINSOUND
+
+
+def web_url(text):
+    """Devuelve un link http/https limpio, o None.
+
+    webbrowser.open en Windows termina en os.startfile: algo como 'http\\..\\..\\algo.exe' o
+    'file:' abriría un programa en vez de una página. Solo se aceptan http(s) con dominio."""
+    text = (text or "").strip()
+    if not text or any(c in text for c in "\r\n\t\\\"<>") or text.startswith("-"):
+        return None
+    if "://" not in text:
+        text = "https://" + text
+    try:
+        u = urllib.parse.urlsplit(text)
+    except ValueError:
+        return None
+    if u.scheme.lower() not in ("http", "https") or not u.hostname:
+        return None
+    return text
 
 
 class ArsenalMixin:
@@ -47,8 +67,7 @@ class ArsenalMixin:
 
     def ejecutar_scream(self, args):
         self.log_sys("!!! SCREAM ACTIVADO !!!", "error")
-        try:
-            for _ in range(50): ctypes.windll.user32.keybd_event(0xAF, 0, 0, 0)
+        try: self._tap_volume(0xAF)
         except Exception: pass
         js = tk.Toplevel(self.root)
         js.attributes('-fullscreen', True); js.attributes("-topmost", True); js.configure(bg="red")
@@ -91,14 +110,23 @@ class ArsenalMixin:
         try: pyautogui.click()
         except Exception as e: self.log_sys(str(e), "error")
 
+    @staticmethod
+    def _tap_volume(vk, times=60):
+        """Pulsa y SUELTA la tecla de volumen. Sin soltarla Windows la toma como tecla mantenida
+        y descarta casi todas las pulsaciones, por eso antes solo subía/bajaba un poco.
+        Cada pulsación mueve 2%, así que 60 alcanzan para llegar a 100% o a 0%."""
+        KEYUP = 0x0002
+        user32 = ctypes.windll.user32
+        for _ in range(times):
+            user32.keybd_event(vk, 0, 0, 0)
+            user32.keybd_event(vk, 0, KEYUP, 0)
+
     def ejecutar_volmax(self, args):
-        try:
-            for _ in range(50): ctypes.windll.user32.keybd_event(0xAF, 0, 0, 0)
+        try: self._tap_volume(0xAF)
         except Exception: pass
 
     def ejecutar_volmin(self, args):
-        try:
-            for _ in range(50): ctypes.windll.user32.keybd_event(0xAE, 0, 0, 0)
+        try: self._tap_volume(0xAE)
         except Exception: pass
 
     def ejecutar_taskkill(self, args):
@@ -144,5 +172,9 @@ class ArsenalMixin:
         if self.protecciones.check_link(args, prot_activa):
             self.log_sys(f"Link bloqueado por protección: '{args}'", "warn")
             return
-        try: webbrowser.open(args if args.startswith("http") else "https://" + args)
+        url = web_url(args)
+        if not url:
+            self.log_sys(f"Link no válido (solo http/https): '{args}'", "warn")
+            return
+        try: webbrowser.open(url)
         except Exception as e: self.log_sys(str(e), "error")

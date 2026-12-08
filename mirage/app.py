@@ -12,9 +12,11 @@ from mirage.twitch import TwitchMixin
 from mirage.ui.main_window import MainWindowMixin
 from mirage.ui.overlays import OverlaysMixin
 from mirage.ui.tray import TrayMixin
+from mirage.web.server import WebPanelMixin
 
 
 class MirageController(
+    WebPanelMixin,
     ConfigMixin,
     TwitchMixin,
     RegistryMixin,
@@ -62,6 +64,9 @@ class MirageController(
 
         # --- Motor de protecciones ---
         self.protecciones = MotorProtecciones()
+
+        # --- Panel web (servidor local + túnel). Nunca arranca solo al abrir la app. ---
+        self.web_init()
 
         # --- Comandos built-in ---
         self.mis_comandos = {

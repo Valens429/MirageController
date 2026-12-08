@@ -1,5 +1,8 @@
 """Conexión con Twitch: OAuth local y loop del chat IRC."""
 
+import codecs
+import hmac
+import secrets
 import socket
 import threading
 import json
@@ -13,12 +16,49 @@ from mirage.constants import REDIRECT_URI, TWITCH_AUTH_URL, TWITCH_API_USERS
 from mirage.widgets import ReusableServer
 
 
+_TAG_UNESCAPE = {"s": " ", ":": ";", "\\": "\\", "r": "\r", "n": "\n"}
+
+
+def _unescape(value):
+    out, i = [], 0
+    while i < len(value):
+        c = value[i]
+        if c == "\\" and i + 1 < len(value):
+            out.append(_TAG_UNESCAPE.get(value[i + 1], value[i + 1]))
+            i += 2
+            continue
+        if c != "\\":
+            out.append(c)
+        i += 1
+    return "".join(out)
+
+
+def parse_tags(raw):
+    """'@a=1;b=x\\sy' -> {'a': '1', 'b': 'x y'} (formato IRCv3)."""
+    tags = {}
+    for part in raw.lstrip("@").split(";"):
+        if not part:
+            continue
+        key, _, value = part.partition("=")
+        tags[key] = _unescape(value)
+    return tags
+
+
+def parse_badges(value):
+    """'broadcaster/1,subscriber/12' -> {'broadcaster', 'subscriber'}"""
+    return {b.split("/", 1)[0] for b in value.split(",") if b}
+
+
 class TwitchMixin:
     """Conexión con Twitch: OAuth local y loop del chat IRC."""
 
     def start_oauth(self):
+        # `state` aleatorio: solo se acepta el token que vuelve de ESTA autorización, no uno que
+        # otra página o programa le mande al puerto local.
+        self._oauth_state = secrets.token_urlsafe(24)
         try:
-            webbrowser.open(f"{TWITCH_AUTH_URL}?client_id={self.client_id}&redirect_uri={REDIRECT_URI}&response_type=token&scope=chat:read+chat:edit")
+            webbrowser.open(f"{TWITCH_AUTH_URL}?client_id={self.client_id}&redirect_uri={REDIRECT_URI}"
+                            f"&response_type=token&scope=chat:read+chat:edit&state={self._oauth_state}")
             self.ui_set_connection("authorizing")
             self.server = ReusableServer(('localhost', 17563), self.make_handler())
             threading.Thread(target=self.server.serve_forever, daemon=True).start()
@@ -31,11 +71,17 @@ class TwitchMixin:
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self):
                 self.send_response(200); self.end_headers()
-                if "/token" in self.path:
-                    try:
-                        parent.token = urlparse.parse_qs(urlparse.urlparse(self.path).query)['access_token'][0]
-                        threading.Thread(target=parent.get_user).start()
-                    except Exception: pass
+                if self.path.startswith("/token"):
+                    q = urlparse.parse_qs(urlparse.urlparse(self.path).query)
+                    expected = getattr(parent, "_oauth_state", None)
+                    got = (q.get("state") or [""])[0]
+                    if not expected or not hmac.compare_digest(got.encode(), expected.encode()) or "access_token" not in q:
+                        self.wfile.write(b"<html><body>Mirage: invalid login response. Try again from the app.</body></html>")
+                        return
+                    parent._oauth_state = None
+                    parent.token = q["access_token"][0]
+                    threading.Thread(target=parent.get_user, daemon=True).start()
+                    self.wfile.write(b"<html><body>Mirage: connected. You can close this tab.</body></html>")
                     threading.Thread(target=lambda s=parent.server: (s.shutdown(), s.server_close()), daemon=True).start()
                 else:
                     self.wfile.write(b"<html><script>window.location.href='/token?'+window.location.hash.substring(1);</script></html>")
@@ -68,10 +114,14 @@ class TwitchMixin:
                 self.sock.connect(("irc.chat.twitch.tv", 6667))
                 self.sock.send(f"PASS oauth:{self.token}\r\nNICK {self.channel_name}\r\nJOIN #{self.channel_name}\r\nCAP REQ :twitch.tv/tags\r\n".encode('utf-8'))
                 buffer = ""
+                # Decodificador incremental: un emoji partido entre dos paquetes no se pierde.
+                decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
                 while self.is_running:
-                    data = self.sock.recv(2048).decode('utf-8', errors="ignore")
-                    if not data: break
-                    buffer += data
+                    raw = self.sock.recv(4096)
+                    if not raw: break
+                    buffer += decoder.decode(raw)
+                    if len(buffer) > 65536 and "\r\n" not in buffer:
+                        buffer = ""   # línea absurda: se descarta en vez de crecer sin fin
                     lines = buffer.split("\r\n")
                     buffer = lines.pop()
                     for line in lines:
@@ -83,18 +133,21 @@ class TwitchMixin:
                         prefijo, msg_crudo = partes
                         if " :" not in msg_crudo: continue
                         m = msg_crudo.split(" :", 1)[1]
-                        is_mod = is_broadcaster = is_sub = is_vip = False
                         reward_id = None
                         if prefijo.startswith("@"):
-                            tags, user_sin = prefijo.split(" :", 1)
-                            if "mod=1" in tags or "badges=broadcaster" in tags: is_mod = True
-                            if "badges=broadcaster" in tags: is_broadcaster = True
-                            if "subscriber=1" in tags: is_sub = True
-                            if "badges=vip" in tags: is_vip = True
-                            for t in tags.split(";"):
-                                if t.startswith("custom-reward-id="):
-                                    reward_id = t.split("=")[1]
+                            if " :" not in prefijo: continue
+                            raw_tags, user_sin = prefijo.split(" :", 1)
+                            tags = parse_tags(raw_tags)
+                            badges = parse_badges(tags.get("badges", ""))
+                            # Se lee cada tag por su nombre exacto. Antes se buscaba texto suelto ("mod=1"),
+                            # y tags que escribe el viewer (client-nonce, reply-parent-msg-body) podían colarlo.
+                            is_broadcaster = "broadcaster" in badges
+                            is_mod = is_broadcaster or tags.get("mod") == "1" or "moderator" in badges
+                            is_sub = tags.get("subscriber") == "1" or "subscriber" in badges or "founder" in badges
+                            is_vip = "vip" in badges or "vip" in tags
+                            reward_id = tags.get("custom-reward-id") or None
                         else:
+                            is_mod = is_broadcaster = is_sub = is_vip = False
                             user_sin = prefijo.lstrip(":")
                         try:
                             u = user_sin.split("!")[0]
@@ -114,6 +167,19 @@ class TwitchMixin:
                     self.log_sys(f"Reconectando en 5s... ({e})", "warn")
                     time.sleep(5)
             if not self.is_running: break
+
+    def send_chat(self, text):
+        """Manda un mensaje al chat del canal con la cuenta conectada. Devuelve True si salió."""
+        sock = self.sock
+        if not (sock and self.is_running and self.channel_name and self.conn_state == "connected"):
+            return False
+        text = text.replace("\r", " ").replace("\n", " ")[:480]
+        try:
+            sock.send(f"PRIVMSG #{self.channel_name} :{text}\r\n".encode("utf-8"))
+            return True
+        except Exception as e:
+            self.log_sys(f"No se pudo escribir en el chat: {e}", "warn")
+            return False
 
     def disconnect(self):
         self.is_running = False

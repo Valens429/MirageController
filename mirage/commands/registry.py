@@ -40,11 +40,12 @@ class RegistryMixin:
     def command_is_danger(self, name):
         return bool(self.command_cfg(name).get("danger", False))
 
-    def command_desc(self, name):
+    def command_desc(self, name, t=None):
+        t = t or self.t
         if name in self.mis_comandos:
-            return self.t.get(f"desc_{name}", "")
+            return t.get(f"desc_{name}", "")
         cfg = self.command_cfg(name)
-        what = self.t[action_i18n_key(cfg.get("action", ACTION_URL))]
+        what = t[action_i18n_key(cfg.get("action", ACTION_URL))]
         args = cfg.get("args", "")
         if len(args) > 54:
             args = args[:51] + "…"

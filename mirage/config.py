@@ -39,6 +39,7 @@ class ConfigMixin:
         }
         self.protecciones.guardar_en(data)
         data["custom_commands"] = {k: dict(v) for k, v in self.custom_commands.items()}
+        data["web"] = self.web_dump()
         for key, var in self._persisted_vars().items():
             try:
                 data["estados_botones"][key] = var.get()
@@ -66,6 +67,7 @@ class ConfigMixin:
                 self.protecciones.cargar(data["protecciones"])
             for nombre, cfg in data.get("custom_commands", {}).items():
                 self.custom_commands[nombre] = cfg
+            self.web_load(data.get("web"))
             for key, var in self._persisted_vars().items():
                 if key in self.estados_guardados:
                     try:
@@ -121,8 +123,10 @@ class ConfigMixin:
         if not fp:
             return
         try:
+            data = self._snapshot()
+            data.get("web", {}).pop("password", None)  # la contraseña del panel no viaja en presets
             with open(fp, "w", encoding="utf-8") as f:
-                json.dump(self._snapshot(), f, indent=4, ensure_ascii=False)
+                json.dump(data, f, indent=4, ensure_ascii=False)
             self.log_sys("Configuración exportada.", "success")
             self.toast(self.t["ui_toast_exported"])
         except Exception as e:

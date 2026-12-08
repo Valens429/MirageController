@@ -20,12 +20,13 @@ from mirage.ui.page_home import HomePage
 from mirage.ui.page_overlays import OverlaysPage
 from mirage.ui.page_rewards import RewardsPage
 from mirage.ui.page_settings import SettingsPage
+from mirage.ui.page_web import WebPage
 
 PAGES = {"home": HomePage, "commands": CommandsPage, "overlays": OverlaysPage,
-         "rewards": RewardsPage, "settings": SettingsPage}
+         "rewards": RewardsPage, "web": WebPage, "settings": SettingsPage}
 NAV = [("home", "🏠", "ui_nav_home"), ("commands", "💬", "ui_nav_commands"),
        ("overlays", "📺", "ui_nav_overlays"), ("rewards", "💎", "ui_nav_rewards"),
-       ("settings", "⚙️", "ui_nav_settings")]
+       ("web", "🌐", "ui_nav_web"), ("settings", "⚙️", "ui_nav_settings")]
 FEED_COLORS = {"info": T.MUTED, "success": T.SAFE, "warn": T.WARN, "error": T.DANGER,
                "sys": T.ACCENT, "time": T.FAINT}
 
@@ -129,6 +130,39 @@ class MainWindowMixin:
         for widget in (pill, self.status_dot, texts, self.status_title, self.status_sub):
             widget.bind("<Button-1>", lambda e: self.show_page("home"))
 
+        # Aviso permanente mientras el panel web (y sobre todo la terminal) estén activos.
+        self.web_banner = ctk.CTkFrame(bar, fg_color=T.ACCENT_DIM, corner_radius=12, cursor="hand2")
+        self.web_banner_lbl = label(self.web_banner, "", 12, "bold", color=T.ACCENT, justify="left",
+                                    anchor="w", wraplength=180)
+        self.web_banner_lbl.pack(fill="x", padx=14, pady=10)
+        for widget in (self.web_banner, self.web_banner_lbl):
+            widget.bind("<Button-1>", lambda e: self.show_page("web"))
+        self._web_banner_anchor = pill
+        self._update_web_banner()
+
+    def _update_web_banner(self):
+        banner = getattr(self, "web_banner", None)
+        if banner is None or not banner.winfo_exists():
+            return
+        t = self.t
+        risky = [t["ui_web_banner_term"]] if self.web_terminal_on else []
+        if self.web_files_on:
+            risky.append(t["ui_web_banner_fs"])
+        if risky and self.web_state in ("starting", "online"):
+            banner.configure(fg_color=T.DANGER_DIM)
+            self.web_banner_lbl.configure(text="⚠  " + "\n⚠  ".join(risky), text_color=T.DANGER)
+        elif self.web_state == "online":
+            banner.configure(fg_color=T.ACCENT_DIM)
+            self.web_banner_lbl.configure(text="🌐  " + t["ui_web_banner_on"], text_color=T.ACCENT)
+        elif self.web_state == "starting":
+            banner.configure(fg_color=T.WARN_DIM)
+            self.web_banner_lbl.configure(text="🌐  " + t["ui_web_st_starting"], text_color=T.WARN)
+        else:
+            banner.pack_forget()
+            return
+        if not banner.winfo_ismapped():
+            banner.pack(side="bottom", fill="x", padx=14, pady=(0, 8), before=self._web_banner_anchor)
+
     # ------------------------------------------------------------------ navegación
     def show_page(self, key):
         if key not in self.pages:
@@ -229,6 +263,15 @@ class MainWindowMixin:
         page = self.pages.get("rewards")
         if page:
             page.refresh()
+
+    def ui_web_changed(self):
+        try:
+            self._update_web_banner()
+            page = self.pages.get("web")
+            if page and page.winfo_exists():
+                page.refresh_status()
+        except (tk.TclError, AttributeError):
+            pass
 
     def ui_edit_mode_changed(self):
         page = self.pages.get("overlays")

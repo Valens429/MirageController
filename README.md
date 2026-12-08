@@ -19,7 +19,66 @@
 - **Overlays** — a death/any-thing counter, a heart rate monitor, a hype bar and a virtual mascot your chat feeds and pets. They show on screen and can be captured in OBS.
 - **Channel point rewards** — link a redemption to a command with a guided, step-by-step wizard.
 - **Safety first** — dangerous commands are hidden behind Advanced mode and start turned off; blocklists filter risky words, symbols and links; quick profiles (Safe / Interactive / Chaos) set permissions for every command at once.
+- **Web panel (new)** — one button gives your chat a web page with every command they can use and live cooldowns. Runs entirely on your PC, no server or account needed. Optional shared terminal and file explorer for VM events.
 - **English & Spanish**, system tray support, optional always-on-top.
+
+## Web panel
+
+Press **Start panel** on the *Web panel* screen and Mirage:
+
+1. Starts a small web server that only listens on your PC (`127.0.0.1`).
+2. Publishes it through a [Cloudflare quick tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/) (`cloudflared`, no account). The PC only opens an **outgoing** connection: no ports are opened and viewers never see your IP, only a random `https://….trycloudflare.com` link that changes every time.
+3. Posts the link in chat (optional). Viewers can also type `%panel` to get it.
+
+Viewers prove who they are by typing the code the page shows in your chat (`%web ABC123`). From then on the web uses the same roles, cooldowns and channel-point rules as the chat. You can add an optional password, and dangerous commands stay hidden unless you allow them.
+
+If `cloudflared` isn't installed, the app offers to download the official executable from Cloudflare's GitHub into `bin/`, with a progress bar.
+
+| What viewers see | Typing a command's text |
+|---|---|
+| ![Viewer commands](docs/screenshots/web-viewer-commands.png) | ![Command input](docs/screenshots/web-viewer-input.png) |
+
+The viewer page comes in English and Spanish, commands that need text open a small form with a preview of what will be sent, and overlay commands only show up while that overlay is on.
+
+![Web panel screen in the app](docs/screenshots/web-panel-app.png)
+
+### Web terminal (optional, off by default)
+
+For streams where chat controls a **virtual machine**, the panel can expose a shared PowerShell or CMD terminal. It's built to be hard to turn on by accident:
+
+- You have to type a confirmation word, and it never turns back on by itself when the app restarts.
+- You choose who can use it: tick any mix of **Mods, VIPs, Subs or Everyone**, plus a list of usernames (you can always use it). Then set the per-user cooldown and a time limit for each command.
+- *List* mode only allows commands that start with an allowed word; the protection blocklists apply too.
+- Every command is logged with the username that sent it. A red banner stays visible while it's on, and **Emergency stop** cuts the terminal and the tunnel at once.
+
+> ⚠️ Anyone with terminal access runs real commands on that machine and can find its public IP (e.g. with `curl`). Only use it on a VM or a throwaway PC, ideally behind a VPN.
+
+![Web terminal](docs/screenshots/web-viewer-terminal.png)
+
+### Web files (optional, off by default)
+
+A visual file explorer for the same kind of event: viewers browse folders, preview text, images, video and audio, and — depending on what you allow — download, upload (drag & drop with progress bars), create folders, **run files** (`.exe`, `.bat`, or anything with its default program) and **delete**.
+
+| Viewer side | Your side: who and what |
+|---|---|
+| ![Web files](docs/screenshots/web-viewer-files.png) | ![Web files settings](docs/screenshots/web-files-app.png) |
+
+- **Advanced options** choose exactly what viewers can do: view contents, download, run, create folders, upload, delete. Run and delete start off and ask for confirmation. Buttons a viewer isn't allowed to use don't show up on their page, and the server rejects them anyway.
+- Same safeguards as the terminal: confirmation word, never restored on restart, who can use it (any mix of groups plus a user list), red banner, everything logged with the username.
+- Deletes are permanent (no recycle bin), but nobody can delete a whole drive or the shared folder itself.
+- Share the **whole PC** or **one folder**; in folder mode nobody can step outside it.
+- Uploads never overwrite (a duplicate becomes `name (1).ext`) and have a size limit. Uploaded HTML/SVG files are served sandboxed so they can't run scripts in the panel.
+
+> ⚠️ Viewers can see personal files, your Windows username in paths, upload malware and run it. VM only.
+
+### Performance and safety notes
+
+- The page polls quickly while it's on screen, slows down in a background tab and backs off when the connection fails, so a big chat doesn't flood the tunnel.
+- The local server caps simultaneous connections, drops connections that send nothing (slowloris), and each viewer gets at most 4 downloads and 2 uploads at a time. Files are streamed in chunks, never loaded whole into memory.
+- The terminal keeps the last 600 lines and sends at most 200 per request; huge or binary output is cut instead of filling memory.
+- Requests are only accepted for the tunnel's host or the PC itself (DNS-rebinding protection). Sessions travel in a header, the password is compared in constant time, logins are rate limited, and uploaded HTML/SVG is served sandboxed.
+- Chat roles are read from Twitch's tags by exact name (badges, `mod`, `subscriber`, `vip`), so text a viewer controls can't fake a role. The Twitch login checks a random `state` value.
+- `%link` and custom "open URL" commands only open `http(s)` links; a custom command can't let chat pick which program to open.
 
 ## Screenshots
 
@@ -87,7 +146,7 @@ Commands set to *points only* have their on/off switch locked in the Commands ta
 
 ```
 pip install pyinstaller
-pyinstaller --noconsole --onefile --name MirageController --collect-data customtkinter --hidden-import pystray._win32 main.py
+pyinstaller --noconsole --onefile --name MirageController --collect-data customtkinter --hidden-import pystray._win32 --icon assets/mirage.ico --add-data "assets;assets" main.py
 ```
 
 The result is in `dist/`.
@@ -107,12 +166,20 @@ mirage/
     registry.py              unified command lookup (built-in + custom)
     router.py                permissions, cooldowns and dispatch
     arsenal.py               the actions (%paint, %press, ...)
+  web/
+    server.py                local web server, chat verification, sessions
+    tunnel.py                Cloudflare quick tunnel (cloudflared)
+    terminal.py              optional shared terminal
+    files.py                 optional file explorer
+    panel_page.py            the page viewers see (single file, no external resources)
   ui/                        window, pages, dialogs, overlays, tray
 ```
 
 ## Español
 
 Mirage Controller deja que el chat de Twitch controle tu PC: overlays, atajos, programas y más, con comandos que empiezan con `%`. La app está disponible en español (Ajustes → Idioma) y los canjes de puntos del canal se vinculan a comandos con un asistente paso a paso.
+
+**Panel web:** con un botón, tu chat recibe un link a una página con los comandos que puede usar y sus cooldowns en vivo. Todo corre en tu PC, sale por un túnel de Cloudflare sin abrir puertos y tu IP queda oculta. Los viewers se verifican escribiendo un código en el chat (`%web ABC123`). La terminal y los archivos web son opcionales, vienen apagados y están pensados para máquinas virtuales: elegís qué grupos pueden usarlos (mods, VIPs, subs, todos o una lista, combinables) y, en *Opciones avanzadas*, si pueden ver, descargar, ejecutar `.exe`, crear carpetas, subir o borrar.
 
 ## Disclaimer
 

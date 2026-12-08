@@ -6,6 +6,7 @@ import webbrowser
 import time
 import tkinter as tk
 from tkinter import messagebox
+from mirage.commands.arsenal import web_url
 
 
 class CommandRouterMixin:
@@ -31,12 +32,25 @@ class CommandRouterMixin:
                 return False
         return True
 
-    def run_command(self, user, msg, is_mod, is_broadcaster, is_sub, is_vip, is_reward_bound=False):
+    def run_command(self, user, msg, is_mod, is_broadcaster, is_sub, is_vip, is_reward_bound=False, via="chat"):
         msg = msg.lower().strip()
         if not msg.startswith("%"): return
         partes   = msg.split(" ", 1)
         cmd_base = partes[0][1:]
         argumentos = partes[1] if len(partes) > 1 else ""
+        origen = " (web)" if via == "web" else ""
+
+        # --- 0. Panel web: verificación (%web CODIGO) y pedido del link (%panel) ---
+        if via == "chat" and not is_reward_bound and getattr(self, "web_state", "off") == "online":
+            if cmd_base == "web":
+                flags = {"mod": is_mod, "broadcaster": is_broadcaster, "sub": is_sub, "vip": is_vip}
+                self.web_verify_chat(user, argumentos, flags)
+                return
+            if cmd_base == "panel":
+                if time.time() - getattr(self, "_web_panel_said", 0) > 30:
+                    self._web_panel_said = time.time()
+                    self.web_announce()
+                return
 
         # --- 1. Comandos del sistema (built-in) ---
         if cmd_base in self.mis_comandos:
@@ -47,7 +61,7 @@ class CommandRouterMixin:
             funcion   = getattr(self, f"ejecutar_{func_name}", None)
             if funcion:
                 try:
-                    self.log_sys(f"@{user} usó %{cmd_base}", "success")
+                    self.log_sys(f"@{user} usó %{cmd_base}{origen}", "success")
                     self.last_used[cmd_base] = time.time()
                     self.ui_command_fired(user, cmd_base)
                     funcion(argumentos)
@@ -61,7 +75,7 @@ class CommandRouterMixin:
             if not self._check_perm_and_cd(cmd_base, cfg, is_mod, is_broadcaster, is_sub, is_vip, is_reward_bound):
                 return
             try:
-                self.log_sys(f"@{user} usó %{cmd_base}", "success")
+                self.log_sys(f"@{user} usó %{cmd_base}{origen}", "success")
                 self.last_used[cmd_base] = time.time()
                 self.ui_command_fired(user, cmd_base)
                 self._ejecutar_custom(cmd_base, cfg, argumentos)
@@ -96,13 +110,17 @@ class CommandRouterMixin:
             ).start()
 
         elif accion in ("Abrir URL/Programa", "Open URL/Program"):
-            if argumento_final.startswith("http"):
+            if argumento_final.lower().startswith("http"):
+                url = web_url(argumento_final)
                 prot_activa = self.prots.get("link", tk.BooleanVar(value=True)).get()
-                if self.protecciones.check_link(argumento_final, prot_activa):
+                if not url or self.protecciones.check_link(url, prot_activa):
                     self.log_sys(f"Custom link bloqueado: '{argumento_final}'", "warn")
                     return
-                try: webbrowser.open(argumento_final)
+                try: webbrowser.open(url)
                 except Exception as e: self.log_sys(str(e), "error")
+            elif "{args}" in plantilla:
+                # Si el texto del chat formara la ruta, cualquier viewer elegiría qué programa abrir.
+                self.log_sys(f"%{nombre}: un programa no puede usar {{args}} en la ruta; bloqueado.", "warn")
             else:
                 try: subprocess.Popen([argumento_final])
                 except Exception as e: self.log_sys(str(e), "error")
