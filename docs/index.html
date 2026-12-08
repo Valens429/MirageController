@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mirage Controller · Tu chat de Twitch controla tu PC</title>
-<meta name="description" content="Mirage Controller deja que el chat de Twitch abra programas, active overlays y use atajos en tu PC. Con permisos, cooldowns y filtros para que vos decidas qué puede hacer cada uno.">
+<meta name="description" content="Mirage Controller deja que el chat de Twitch abra programas, active overlays y use atajos en tu PC, también desde un panel web que corre en tu propia PC. Con permisos, cooldowns y filtros para que vos decidas qué puede hacer cada uno.">
 <link rel="canonical" href="https://mc.valens429.site/">
 <link rel="icon" type="image/png" href="favicon.png">
 <meta property="og:type" content="website">
@@ -170,6 +170,23 @@ h2{font-family:var(--display);font-weight:700;font-size:clamp(1.7rem,3.4vw,2.7re
 .steps p{color:var(--muted);font-size:16px;max-width:52ch}
 .rw-shot{border-radius:14px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(11,16,32,.6);border:1px solid var(--line)}
 
+.web{background:var(--ink);color:var(--on-ink);background-image:radial-gradient(800px 460px at 100% 0%,rgba(0,224,240,.14),transparent 60%)}
+.web h2,.web h3{color:#fff}
+.web .sub{color:var(--muted-d)}
+.web .steps li::before{background:var(--ink-3);border:1px solid var(--line-d)}
+.web .steps p{color:var(--muted-d)}
+.web .shot{background:var(--ink-2);border:1px solid var(--line-d);box-shadow:0 30px 70px -30px rgba(0,224,240,.3)}
+.web-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:64px;align-items:center;margin-top:52px}
+.vm{margin-top:96px;padding-top:56px;border-top:1px solid var(--line-d);display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:56px;align-items:start}
+.vm h3{font:700 22px var(--body);margin-bottom:10px}
+.vm > div > p{color:var(--muted-d);font-size:16px}
+.vm .lbl{display:block;font-weight:700;font-size:14px;color:var(--on-ink);margin:22px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{font:600 13px var(--body);background:var(--ink-3);border:1px solid var(--line-d);border-radius:8px;padding:4px 10px}
+.chips span.hot{border-color:#7A2A42;color:#FFB3C1}
+.vm .risk{margin-top:22px;color:#FFB3C1;font-size:14.5px;border-left:3px solid var(--coral);padding-left:12px}
+.vm-shots{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.vm-shots figcaption{font-size:14px;color:var(--muted-d);margin-top:10px}
 .sec-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:48px 72px;margin-top:56px}
 .sec-grid h3{font:700 19px var(--body);margin-bottom:6px}
 .sec-grid p{color:var(--muted);font-size:16px;max-width:46ch}
@@ -203,7 +220,8 @@ footer .sp{margin-left:auto}
   .demo{grid-template-columns:1fr}
   .chat{max-height:460px}
   .groups{grid-template-columns:1fr;gap:44px}
-  .tour,.rw-grid,.dl-grid,.sec-grid{grid-template-columns:1fr;gap:36px}
+  .tour,.rw-grid,.dl-grid,.sec-grid,.web-grid,.vm{grid-template-columns:1fr;gap:36px}
+  .vm-shots{grid-template-columns:1fr}
   .tabs{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
   .tabs button small{display:none}
   .profiles{grid-template-columns:1fr}
@@ -229,6 +247,7 @@ footer .sp{margin-left:auto}
     <a class="brand" href="#top"><img src="favicon.png" alt="" width="34" height="34">Mirage Controller</a>
     <a class="link" href="#que-hace" data-i18n="nav_cmds">Comandos</a>
     <a class="link" href="#recompensas" data-i18n="nav_rewards">Recompensas</a>
+    <a class="link" href="#panel-web" data-i18n="nav_web">Panel web</a>
     <a class="link" href="#seguridad" data-i18n="nav_security">Seguridad</a>
     <button class="lang" id="lang" type="button" aria-label="Cambiar idioma / Change language">EN</button>
   </div>
@@ -340,6 +359,36 @@ footer .sp{margin-left:auto}
   </div>
 </section>
 
+<section class="s web" id="panel-web">
+  <div class="wrap">
+    <h2 data-i18n="h_web">Tu chat, también desde el navegador</h2>
+    <p class="sub" data-i18n="sub_web">Con un botón, tus viewers tienen una página con los comandos que pueden usar y sus cooldowns en vivo. Corre entera en tu PC: sin servidores ni cuentas.</p>
+    <div class="web-grid">
+      <ol class="steps">
+        <li><b data-i18n="w1_b">Tocá «Iniciar panel»</b><p data-i18n="w1_p">Mirage abre un túnel de Cloudflare sin cuenta y sin abrir puertos. Tus viewers ven un link de trycloudflare.com, nunca tu IP.</p></li>
+        <li><b data-i18n="w2_b">Tus viewers entran al link</b><p data-i18n="w2_p">El bot lo postea en el chat, o lo piden con %panel. La página está en español e inglés, y los comandos que llevan texto abren un formulario.</p></li>
+        <li><b data-i18n="w3_b">Se verifican desde el chat</b><p data-i18n="w3_p">Escriben %web y un código. Desde ahí la web respeta los mismos permisos, cooldowns y canjes que el chat. Si querés, le ponés contraseña.</p></li>
+      </ol>
+      <div class="shot"><img id="webShot" src="screenshots/es/web-viewer-commands.png" alt="" width="1280" height="860" loading="lazy"></div>
+    </div>
+    <div class="vm">
+      <div>
+        <h3 data-i18n="vm_t">Para eventos en una máquina virtual</h3>
+        <p data-i18n="vm_p">Si el chat va a controlar una VM, podés sumar una terminal compartida y un explorador de archivos. Vienen apagados, piden escribir una palabra de confirmación y nunca se prenden solos al reiniciar.</p>
+        <span class="lbl" data-i18n="vm_who">Quién puede usarlos (combinables)</span>
+        <div class="chips"><span>Mods</span><span>VIPs</span><span>Subs</span><span data-i18n="vm_all">Todos</span><span data-i18n="vm_list">Una lista de usuarios</span></div>
+        <span class="lbl" data-i18n="vm_what">Qué pueden hacer con los archivos</span>
+        <div class="chips"><span data-i18n="pm_view">Ver</span><span data-i18n="pm_dl">Descargar</span><span data-i18n="pm_mk">Crear carpetas</span><span class="hot" data-i18n="pm_up">Subir</span><span class="hot" data-i18n="pm_run">Ejecutar .exe</span><span class="hot" data-i18n="pm_del">Borrar</span></div>
+        <p class="risk" data-i18n="vm_risk">Dan acceso real a esa máquina. Usalos solo en una VM o una PC descartable.</p>
+      </div>
+      <div class="vm-shots">
+        <figure><div class="shot"><img id="termShot" src="screenshots/es/web-viewer-terminal.png" alt="" width="1280" height="860" loading="lazy"></div><figcaption data-i18n="cap_term">Terminal compartida: cada comando queda registrado con el usuario.</figcaption></figure>
+        <figure><div class="shot"><img id="filesShot" src="screenshots/es/web-viewer-files.png" alt="" width="1280" height="860" loading="lazy"></div><figcaption data-i18n="cap_files">Explorador: ver, subir y ejecutar, según lo que permitas.</figcaption></figure>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section class="s" id="seguridad" style="background:var(--white)">
   <div class="wrap">
     <h2 data-i18n="h_sec">Vos tenés la última palabra</h2>
@@ -393,7 +442,7 @@ footer .sp{margin-left:auto}
 var TXT = {
 es:{
  title:"Mirage Controller · Tu chat de Twitch controla tu PC",
- nav_cmds:"Comandos",nav_rewards:"Recompensas",nav_security:"Seguridad",
+ nav_cmds:"Comandos",nav_rewards:"Recompensas",nav_web:"Panel web",nav_security:"Seguridad",
  h1:"Tu chat manda.<br>Tu PC obedece.",
  lead:"Mirage Controller deja que el chat de Twitch abra programas, active overlays y use atajos en tu PC. Vos decidís quién puede usar cada comando.",
  cta_dl:"Descargar para Windows",cta_gh:"Ver en GitHub",
@@ -405,7 +454,17 @@ es:{
  g2_t:"Acciones en tu PC",g2_p:"Cosas que pasan de verdad en tu escritorio.",g2_a:"Abren Paint o la Calculadora.",g2_b:"Abre un enlace, pasando por el filtro de seguridad.",g2_c:"Muestra un aviso en pantalla con el mensaje del chat.",g2_d:"Aprietan una tecla o escriben texto fantasma.",g2_e:"Teletransportan el cursor y hacen clic.",
  g3_t:"Modo avanzado",g3_p:"Apagados por defecto y ocultos hasta que los actives. Piden confirmación.",g3_a:"Un jumpscare directo a tu pantalla.",g3_b:"Volumen al 100% o al 0%.",g3_c:"Cierran un programa o una ventana.",g3_d:"Bloquea la PC.",g3_e:"Apaga la PC en 60 segundos, o cancela el apagado.",g3_f:"Ejecutan código en la consola.",
  own_b:"Y los tuyos.",own_s:"Creá comandos propios que abren una web o un programa, o muestran un aviso, con el nombre y el permiso que quieras.",
- h_app:"Una app clara, sin vueltas",sub_app:"Todo está en cinco pantallas. Así se ve Mirage Controller por dentro.",
+ h_app:"Una app clara, sin vueltas",sub_app:"Todo está en seis pantallas. Así se ve Mirage Controller por dentro.",
+ "t_web-panel-app":"Panel web","t_web-panel-app_d":"El link para tu chat y quién accede a qué.",
+ h_web:"Tu chat, también desde el navegador",sub_web:"Con un botón, tus viewers tienen una página con los comandos que pueden usar y sus cooldowns en vivo. Corre entera en tu PC: sin servidores ni cuentas.",
+ w1_b:"Tocá «Iniciar panel»",w1_p:"Mirage abre un túnel de Cloudflare sin cuenta y sin abrir puertos. Tus viewers ven un link de trycloudflare.com, nunca tu IP.",
+ w2_b:"Tus viewers entran al link",w2_p:"El bot lo postea en el chat, o lo piden con %panel. La página está en español e inglés, y los comandos que llevan texto abren un formulario.",
+ w3_b:"Se verifican desde el chat",w3_p:"Escriben %web y un código. Desde ahí la web respeta los mismos permisos, cooldowns y canjes que el chat. Si querés, le ponés contraseña.",
+ vm_t:"Para eventos en una máquina virtual",vm_p:"Si el chat va a controlar una VM, podés sumar una terminal compartida y un explorador de archivos. Vienen apagados, piden escribir una palabra de confirmación y nunca se prenden solos al reiniciar.",
+ vm_who:"Quién puede usarlos (combinables)",vm_all:"Todos",vm_list:"Una lista de usuarios",vm_what:"Qué pueden hacer con los archivos",
+ pm_view:"Ver",pm_dl:"Descargar",pm_mk:"Crear carpetas",pm_up:"Subir",pm_run:"Ejecutar .exe",pm_del:"Borrar",
+ vm_risk:"Dan acceso real a esa máquina. Usalos solo en una VM o una PC descartable.",
+ cap_term:"Terminal compartida: cada comando queda registrado con el usuario.",cap_files:"Explorador: ver, subir y ejecutar, según lo que permitas.",
  t_home:"Inicio",t_home_d:"Conectás tu canal y ves la actividad en vivo.",t_commands:"Comandos",t_commands_d:"Prendés, apagás y ajustás cada comando.",t_overlays:"Overlays",t_overlays_d:"Contador, pulsómetro, hype y mascota.",t_rewards:"Recompensas",t_rewards_d:"Canjes de puntos vinculados a comandos.",t_settings:"Ajustes",t_settings_d:"Idioma, perfiles rápidos y seguridad.",
  h_rw:"Canjes de puntos que ejecutan comandos",sub_rw:"Conectá una recompensa del canal con cualquier comando. Un asistente te lleva paso a paso.",
  rw1_b:"Creá la recompensa en Twitch",rw1_p:"Activá «Requiere que el espectador ingrese texto». Lo que escriba se usa como argumento del comando.",
@@ -426,7 +485,7 @@ es:{
 },
 en:{
  title:"Mirage Controller · Your Twitch chat controls your PC",
- nav_cmds:"Commands",nav_rewards:"Rewards",nav_security:"Security",
+ nav_cmds:"Commands",nav_rewards:"Rewards",nav_web:"Web panel",nav_security:"Security",
  h1:"Your chat commands.<br>Your PC obeys.",
  lead:"Mirage Controller lets Twitch chat open programs, trigger overlays and press shortcuts on your PC. You decide who can use each command.",
  cta_dl:"Download for Windows",cta_gh:"View on GitHub",
@@ -438,7 +497,17 @@ en:{
  g2_t:"Actions on your PC",g2_p:"Things that really happen on your desktop.",g2_a:"Open Paint or Calculator.",g2_b:"Opens a link, through the safety filter.",g2_c:"Shows an on-screen alert with the chat's message.",g2_d:"Press a key or type ghost text.",g2_e:"Teleport the cursor and click.",
  g3_t:"Advanced mode",g3_p:"Off by default and hidden until you enable them. They ask for confirmation.",g3_a:"A jumpscare straight to your screen.",g3_b:"Volume to 100% or 0%.",g3_c:"Close a program or a window.",g3_d:"Locks the PC.",g3_e:"Shuts the PC down in 60 seconds, or cancels it.",g3_f:"Run code in the console.",
  own_b:"And your own.",own_s:"Create custom commands that open a website or a program, or show an alert, with any name and permission you like.",
- h_app:"A clear app, no detours",sub_app:"Everything lives in five screens. This is what Mirage Controller looks like inside.",
+ h_app:"A clear app, no detours",sub_app:"Everything lives in six screens. This is what Mirage Controller looks like inside.",
+ "t_web-panel-app":"Web panel","t_web-panel-app_d":"The link for your chat and who gets access to what.",
+ h_web:"Your chat, from the browser too",sub_web:"One button gives your viewers a page with the commands they can use and live cooldowns. It runs entirely on your PC: no servers, no accounts.",
+ w1_b:"Click “Start panel”",w1_p:"Mirage opens a Cloudflare tunnel with no account and no open ports. Viewers see a trycloudflare.com link, never your IP.",
+ w2_b:"Viewers open the link",w2_p:"The bot posts it in chat, or they ask for it with %panel. The page comes in English and Spanish, and commands that take text open a small form.",
+ w3_b:"They verify through chat",w3_p:"They type %web and a code. From then on the web follows the same permissions, cooldowns and redemptions as chat. Add a password if you like.",
+ vm_t:"For virtual machine events",vm_p:"If chat is going to control a VM, you can add a shared terminal and a file explorer. They start off, ask you to type a confirmation word and never turn back on by themselves.",
+ vm_who:"Who can use them (combine any)",vm_all:"Everyone",vm_list:"A list of users",vm_what:"What they can do with files",
+ pm_view:"View",pm_dl:"Download",pm_mk:"Create folders",pm_up:"Upload",pm_run:"Run .exe",pm_del:"Delete",
+ vm_risk:"They give real access to that machine. Only use them on a VM or a throwaway PC.",
+ cap_term:"Shared terminal: every command is logged with the username.",cap_files:"File explorer: view, upload and run, depending on what you allow.",
  t_home:"Home",t_home_d:"Connect your channel and watch live activity.",t_commands:"Commands",t_commands_d:"Turn on, turn off and tune every command.",t_overlays:"Overlays",t_overlays_d:"Counter, heart rate, hype and mascot.",t_rewards:"Rewards",t_rewards_d:"Channel point redemptions linked to commands.",t_settings:"Settings",t_settings_d:"Language, quick profiles and security.",
  h_rw:"Channel point redemptions that run commands",sub_rw:"Link a channel reward to any command. A wizard walks you through it.",
  rw1_b:"Create the reward on Twitch",rw1_p:"Turn on “Require viewer to enter text”. Whatever they type becomes the command's argument.",
@@ -462,7 +531,7 @@ try{ lang = localStorage.getItem("mc-lang") || ((navigator.language||"es").toLow
 function T(k){ return TXT[lang][k]; }
 
 /* ---------- tour tabs ---------- */
-var TABS = ["home","commands","overlays","rewards","settings"];
+var TABS = ["home","commands","overlays","rewards","web-panel-app","settings"];
 var tabsEl = document.getElementById("tabs"), shotEl = document.getElementById("shot"), wizEl = document.getElementById("wiz");
 var cur = "home";
 function renderTabs(){
@@ -477,7 +546,8 @@ function renderTabs(){
   });
 }
 function dir(){ return lang==="es" ? "screenshots/es/" : "screenshots/"; }
-function renderShot(){ shotEl.src = dir()+cur+".png"; shotEl.alt = T("t_"+cur)+" — "+T("t_"+cur+"_d"); wizEl.src = dir()+"reward-wizard.png"; wizEl.alt = T("rw1_b"); }
+function renderShot(){ shotEl.src = dir()+cur+".png"; shotEl.alt = T("t_"+cur)+" — "+T("t_"+cur+"_d"); wizEl.src = dir()+"reward-wizard.png"; wizEl.alt = T("rw1_b");
+  [["webShot","web-viewer-commands","h_web"],["termShot","web-viewer-terminal","cap_term"],["filesShot","web-viewer-files","cap_files"]].forEach(function(x){ var i=document.getElementById(x[0]); i.src=dir()+x[1]+".png"; i.alt=T(x[2]); }); }
 
 /* ---------- i18n ---------- */
 function applyLang(){
